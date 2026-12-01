@@ -1,0 +1,12 @@
+.git
+k8s
+helm
+loadtest
+*.md
+.DS_Store
+*.test
+*.prof
+*.out
+Dockerfile
+.dockerignore
+.gitignore
