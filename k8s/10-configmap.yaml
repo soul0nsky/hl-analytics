@@ -1,0 +1,20 @@
+# Настройки сервиса. Меняются без пересборки образа: kubectl apply + rollout restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hl-analytics-config
+  namespace: hl
+data:
+  REDIS_ADDR: "redis-master.hl.svc.cluster.local:6379"
+  WORKERS: "8"
+  QUEUE_SIZE: "1024"
+  WINDOW: "50"
+  Z_THRESHOLD: "2"
+  FORECAST_TOLERANCE: "0.10"
+  CACHE_ENABLED: "true"
+  CACHE_LOCAL: "true"        # L1 в памяти пода перед Redis: попадание обходится без сетевого обмена
+  CACHE_TTL: "1s"
+  STATE_TTL: "10m"
+  LOG_LEVEL: "info"
+  ANOMALY_LOG_SAMPLE: "50"
+  CONN_RECYCLE: "256"        # каждый ~256-й ответ закрывает keep-alive: новые реплики получают трафик

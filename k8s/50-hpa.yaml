@@ -1,0 +1,15 @@
+# HPA по CPU: цель 70 % от requests, от 2 до 5 реплик — требования задания.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hl-analytics
+  namespace: hl
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: hl-analytics}
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
