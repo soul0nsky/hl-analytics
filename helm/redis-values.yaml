@@ -1,0 +1,27 @@
+# bitnami/redis 28.3.17 (Redis 8.10.3). Окна устройств и кэш /analyze — данные одноразовые:
+# без PVC, без AOF и RDB-снимков, без пароля внутри кластера. Мастер и одна реплика — две
+# копии данных; сервис пишет и читает через redis-master.
+# У бесплатных образов Bitnami остался только тег latest, поэтому образ закреплён дайджестом.
+architecture: replication
+image:
+  digest: sha256:4a21b8e5da36576f6248c919b54cca4ed4eb562f0c41de39eaacc4990ab968b4
+auth:
+  enabled: false
+# Eviction policy: при достижении maxmemory Redis вытесняет давно не использованные ключи
+# (allkeys-lru), а не отвечает ошибкой на запись (noeviction по умолчанию).
+# Вытесненное окно устройства просто набирается заново. Свой commonConfiguration заменяет
+# значение чарта целиком, поэтому AOF и снимки выключены здесь явно.
+commonConfiguration: |-
+  maxmemory 64mb
+  maxmemory-policy allkeys-lru
+  appendonly no
+  save ""
+master:
+  persistence:
+    enabled: false
+  resourcesPreset: nano
+replica:
+  replicaCount: 1
+  persistence:
+    enabled: false
+  resourcesPreset: nano

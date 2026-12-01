@@ -1,0 +1,21 @@
+# grafana-community/grafana 14.7.0 (Grafana 13.3.2). Источник и дашборды — провижинингом.
+adminUser: admin
+adminPassword: admin   # локальный стенд; в проде — existingSecret
+persistence:
+  enabled: false
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        url: http://prometheus-server.monitoring.svc.cluster.local
+        access: proxy
+        isDefault: true
+# Sidecar подхватывает ConfigMap с меткой grafana_dashboard=1 из namespace monitoring.
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
