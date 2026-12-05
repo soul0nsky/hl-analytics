@@ -38,9 +38,8 @@ type Handlers struct {
 	Local        *LocalCache // L1 в памяти пода; nil — только Redis
 	Window       int
 	// ConnRecycle: в среднем каждый N-й ответ уходит с "Connection: close", 0 — выключено.
-	// Клиент с keep-alive иначе навсегда привязан к поду, на котором открыл соединение,
-	// и новые реплики после масштабирования простаивают (kube-proxy балансирует соединения,
-	// а не запросы). Тот же приём — max_requests_per_connection в Envoy, GOAWAY в gRPC.
+	// kube-proxy балансирует соединения, а не запросы: без этого keep-alive клиента
+	// остаётся на старых подах, и новые реплики после масштабирования простаивают.
 	ConnRecycle int
 
 	lastRedisWarn atomic.Int64 // время последней записи «redis unavailable», unix нс

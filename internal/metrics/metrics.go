@@ -33,8 +33,7 @@ type Metrics struct {
 	Dropped       prometheus.Counter
 	ProcessErrors prometheus.Counter
 
-	// AnomalyRate — доля аномалий среди последних событий пода, считается в Go
-	// (задание: «экспортируйте … anomaly_rate»). Для кластера целиком точнее
+	// AnomalyRate — доля аномалий среди последних событий пода. Для кластера целиком —
 	// отношение счётчиков analytics_anomalies_total / analytics_events_total.
 	AnomalyRate *RateWindow
 }

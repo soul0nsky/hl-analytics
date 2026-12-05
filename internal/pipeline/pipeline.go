@@ -72,10 +72,8 @@ func (p *Pool) Close() {
 	p.wg.Wait()
 }
 
-// Shutdown — Close со сроком. Если ctx истёк раньше, чем воркеры разобрали очередь
-// (например, Redis недоступен и каждое событие ждёт таймаута), вызывается cancel —
-// контекст обработки, переданный в Start, — и остаток падает сразу. Возвращает
-// ctx.Err(), если срок вышел, и nil, если очередь разобрана вовремя.
+// Shutdown — Close со сроком: если ctx истёк раньше, чем разобрана очередь (например,
+// Redis недоступен), cancel отменяет контекст обработки и остаток отбрасывается сразу.
 func (p *Pool) Shutdown(ctx context.Context, cancel context.CancelFunc) error {
 	done := make(chan struct{})
 	go func() {

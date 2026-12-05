@@ -28,10 +28,8 @@ spec:
           envFrom:
             - configMapRef: {name: hl-analytics-config}
           resources:
-            # requests.cpu подобран замером: при 500 RPS суммарный CPU сервиса ~67m на 2 подах, ~80m на 3
-            # и ~98m на 4 (растёт с числом подов). При 34m: 2 пода ~99 % -> HPA добавляет 3-й, 3 пода ~78 % -> 4-й,
-            # 4 пода ~72 % — в допуске HPA (10 %) от цели 70 %, масштаб останавливается на 4.
-            # На 1000 RPS HPA доходит до maxReplicas = 5.
+            # requests.cpu подобран замером: при 500 RPS сервис тратит ~67m CPU на 2 подах и ~98m на 4,
+            # поэтому HPA с целью 70 % растёт 2 -> 3 -> 4 и останавливается на 4; при 1000 RPS — до 5.
             requests: {cpu: 34m, memory: 32Mi}
             limits: {cpu: 500m, memory: 128Mi}
           readinessProbe:
@@ -42,10 +40,8 @@ spec:
             periodSeconds: 10
           lifecycle:
             preStop:
-              # Пауза до SIGTERM, пока Endpoints и ingress-nginx убирают под из балансировки:
-              # иначе при уменьшении реплик новые соединения получали бы отказ. В distroless нет
-              # shell для exec sleep — встроенное действие sleep (Kubernetes 1.30+). 5 + 20 с
-              # остановки укладываются в terminationGracePeriodSeconds.
+              # Пауза до SIGTERM, пока под убирается из балансировки. В distroless нет shell,
+              # поэтому встроенный sleep (Kubernetes 1.30+); 5 + 20 с остановки < 30 с grace period.
               sleep: {seconds: 5}
           securityContext:
             allowPrivilegeEscalation: false

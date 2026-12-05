@@ -1,11 +1,6 @@
-# Шаблон Job нагрузочного теста Locust внутри кластера (headless). Это не готовый манифест:
-# LOCUST_* подставляет sed (пример — README), поэтому файл лежит вне k8s/ и с расширением .tmpl.
-# Перед запуском:
-#   kubectl -n hl create configmap locustfile --from-file=loadtest/locustfile.py --dry-run=client -o yaml | kubectl apply -f -
-# Параметры прогона — в args: -u (пользователи; ×5 = RPS), -t (длительность), --tags (сценарий).
-# Теги — отдельными аргументами: sed 's/LOCUST_TAGS/ingest", "analyze/' даёт "ingest", "analyze";
-# одной строкой "ingest,analyze" Locust считает одним тегом и падает с "No tasks defined".
-# Имя Job меняется на каждый прогон (sed по LOCUST_NAME): Job с занятым именем повторно не создать.
+# Шаблон Job нагрузочного теста Locust (headless) внутри кластера. LOCUST_* подставляет sed — команды в README.
+# LOCUST_USERS — пользователи (×5 = RPS), LOCUST_TIME — длительность, LOCUST_NAME — новое имя Job на каждый прогон.
+# Теги — отдельными аргументами ("ingest", "analyze"): строку "ingest,analyze" Locust считает одним тегом.
 apiVersion: batch/v1
 kind: Job
 metadata:
