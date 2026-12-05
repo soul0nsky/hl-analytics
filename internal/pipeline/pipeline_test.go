@@ -59,6 +59,52 @@ func TestPool_SubmitFailsWhenFull(t *testing.T) {
 	}
 }
 
+// Срок остановки в обоих режимах: очередь успела разобраться — nil; не успела
+// (каждое событие ждёт «таймаута Redis» в 1 с) — по сроку воркеры отменяются,
+// остаток падает сразу, Shutdown возвращается вскоре после срока, а не через 100 с.
+func TestPool_ShutdownDeadline(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		slow  bool
+		limit time.Duration
+	}{{"drained", false, time.Second}, {"deadline", true, 100 * time.Millisecond}} {
+		t.Run(tc.name, func(t *testing.T) {
+			workCtx, cancelWork := context.WithCancel(context.Background())
+			defer cancelWork()
+			var mu sync.Mutex
+			handled := 0
+			p := NewPool(1, 200, func(ctx context.Context, _ Event) {
+				if tc.slow {
+					select {
+					case <-ctx.Done():
+					case <-time.After(time.Second):
+					}
+				}
+				mu.Lock()
+				handled++
+				mu.Unlock()
+			})
+			for range 100 {
+				p.Submit(Event{Device: "a"})
+			}
+			p.Start(workCtx)
+			ctx, cancel := context.WithTimeout(context.Background(), tc.limit)
+			defer cancel()
+			start := time.Now()
+			err := p.Shutdown(ctx, cancelWork)
+			if took := time.Since(start); took > tc.limit+500*time.Millisecond {
+				t.Fatalf("Shutdown took %v, limit %v", took, tc.limit)
+			}
+			if tc.slow != (err != nil) {
+				t.Fatalf("err = %v, slow = %v", err, tc.slow)
+			}
+			if handled != 100 {
+				t.Fatalf("handled = %d, want all 100 (processed or dropped)", handled)
+			}
+		})
+	}
+}
+
 func TestAnalyzer_DetectsInjectedSpike(t *testing.T) {
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})

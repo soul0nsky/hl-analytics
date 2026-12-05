@@ -31,6 +31,15 @@ func TestLoad_Overrides(t *testing.T) {
 	}
 }
 
+func TestLoad_RejectsNaNAndInf(t *testing.T) {
+	for _, raw := range []string{"NaN", "nan", "Inf", "-Inf"} {
+		_, err := Load(env(map[string]string{"Z_THRESHOLD": raw, "FORECAST_TOLERANCE": raw}))
+		if err == nil || !strings.Contains(err.Error(), "Z_THRESHOLD") || !strings.Contains(err.Error(), "FORECAST_TOLERANCE") {
+			t.Errorf("%s must be rejected for both keys, got %v", raw, err)
+		}
+	}
+}
+
 func TestLoad_AllErrorsAtOnce(t *testing.T) {
 	_, err := Load(env(map[string]string{"WORKERS": "0", "WINDOW": "abc", "CACHE_ENABLED": "maybe", "CACHE_TTL": "-1s"}))
 	if err == nil {

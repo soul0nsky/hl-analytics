@@ -103,8 +103,9 @@ func main() {
 		log.Warn("http shutdown", "error", err)
 	}
 	// Если Redis недоступен, очередь не разобрать за срок остановки: по истечении
-	// shCtx отменяем контекст воркеров, и остаток падает сразу, а не по секунде на событие.
-	go func() { <-shCtx.Done(); cancelWork() }()
-	pool.Close()
+	// shCtx пул отменяет контекст воркеров, и остаток падает сразу, а не по секунде на событие.
+	if err := pool.Shutdown(shCtx, cancelWork); err != nil {
+		log.Warn("queue not drained in time, rest dropped", "error", err)
+	}
 	log.Info("shutdown complete")
 }

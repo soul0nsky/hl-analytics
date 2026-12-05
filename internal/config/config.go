@@ -52,7 +52,9 @@ func Load(getenv func(string) string) (Config, error) {
 	flt := func(key string, def, lo, hi float64) float64 {
 		raw := str(key, strconv.FormatFloat(def, 'f', -1, 64))
 		v, err := strconv.ParseFloat(raw, 64)
-		if err != nil || v < lo || v > hi {
+		// Проверка «внутри диапазона», а не «вне»: NaN ложен в любом сравнении
+		// и через v < lo || v > hi прошёл бы, а Z_THRESHOLD=NaN выключил бы детектор.
+		if err != nil || !(v >= lo && v <= hi) {
 			errs = append(errs, fmt.Errorf("%s=%q: want number in [%g, %g]", key, raw, lo, hi))
 			return def
 		}

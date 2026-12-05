@@ -3,14 +3,14 @@ kind: Deployment
 metadata:
   name: hl-analytics
   namespace: hl
-  labels: {app: hl-analytics, app.kubernetes.io/name: hl-analytics, app.kubernetes.io/version: "0.1.3"}
+  labels: {app: hl-analytics, app.kubernetes.io/name: hl-analytics, app.kubernetes.io/version: "0.1.4"}
 spec:
   replicas: 2
   selector:
     matchLabels: {app: hl-analytics}
   template:
     metadata:
-      labels: {app: hl-analytics, app.kubernetes.io/name: hl-analytics, app.kubernetes.io/version: "0.1.3"}
+      labels: {app: hl-analytics, app.kubernetes.io/name: hl-analytics, app.kubernetes.io/version: "0.1.4"}
       annotations:
         # Prometheus-чарт собирает поды с этими аннотациями (job kubernetes-pods).
         prometheus.io/scrape: "true"
@@ -20,7 +20,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: hl-analytics:0.1.3
+          image: hl-analytics:0.1.4
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8080}

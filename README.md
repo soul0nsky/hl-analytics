@@ -69,8 +69,8 @@ minikube start -p hl --driver=docker --cpus=4 --memory=6g --kubernetes-version=v
 minikube -p hl addons enable metrics-server
 minikube -p hl addons enable ingress
 
-docker build -t hl-analytics:0.1.3 .
-minikube -p hl image load hl-analytics:0.1.3
+docker build -t hl-analytics:0.1.4 .
+minikube -p hl image load hl-analytics:0.1.4
 
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
@@ -128,6 +128,11 @@ minikube delete -p hl                                                           
 `internal/analytics` — статистика, z-score, прогноз · `internal/store` — Redis · `internal/metrics` — Prometheus ·
 `internal/config` — переменные окружения · `cmd/eval` — оценка на синтетике · `k8s/` — манифесты ·
 `helm/` — values чартов и дашборды Grafana · `loadtest/` — сценарий и шаблон Job Locust.
+
+Каркас сервиса — чтение настроек из окружения со сбором всех ошибок, middleware метрик Prometheus с recover под ним,
+graceful shutdown с дорабатыванием очереди, двухэтапный Dockerfile — взят из моего предыдущего проекта
+[go-microservice](https://github.com/soul0nsky/go-microservice) (REST CRUD на Go с rate limiter и MinIO) вместе с
+исправлениями его ревью. Предметная часть (приём метрик, окна в Redis, аналитика, Kubernetes) написана заново.
 
 Комментарии в коде и описания метрик — по-русски; логи, коды ошибок API и вывод CLI — по-английски
 (машинный интерфейс: их ищут grep и разбирают программы).
