@@ -27,7 +27,7 @@ Prometheus, Grafana, Alertmanager, нагрузочный тест Locust.
 
 ## Что нужно
 
-Go 1.26 (задание требует 1.22+, зависимости — 1.26), Docker, minikube 1.39, kubectl, Helm 3; для Minikube — 4 CPU и
+Go 1.26 (задание требует 1.22+, зависимости — 1.26), Docker, minikube 1.39, kubectl, Helm 4 (проверено на 4.3.1); для Minikube — 4 CPU и
 6 ГБ памяти под кластер.
 
 Версии стека: Kubernetes 1.37, ingress-nginx 1.15.1 (addon), bitnami/redis 28.3.17 (Redis 8.10.3, образ по дайджесту),
@@ -38,7 +38,7 @@ Locust 2.47.0, prometheus/client_golang 1.25.0, go-redis v9.24.1.
 
 | Метод и путь | Ответ |
 |---|---|
-| `POST /ingest` | `202` принято; `400` неверный JSON или поле; `413` тело больше 4 КиБ; `503` очередь воркеров полна (`Retry-After: 1`) |
+| `POST /ingest` | `202` принято; `400` неверный JSON или поле; `413` тело больше 4 КБ; `503` очередь воркеров полна (`Retry-After: 1`) |
 | `GET /analyze?device=<id>` | `200` анализ; `404` устройство неизвестно или его данные истекли (10 мин); `400` неверный `device`; `503` Redis недоступен |
 | `GET /metrics` | метрики Prometheus |
 | `GET /healthz`, `GET /readyz` | liveness; readiness — Redis отвечает |
@@ -138,16 +138,37 @@ kubectl -n hl create configmap locustfile --from-file=loadtest/locustfile.py --d
 sed -e 's/LOCUST_NAME/locust-500/' -e 's/LOCUST_USERS/100/' -e 's/LOCUST_TIME/5m/' -e 's/LOCUST_TAGS/ingest", "analyze/' \
   loadtest/locust-job.yaml.tmpl | kubectl apply -f -
 kubectl -n hl get hpa hl-analytics -w            # в другом терминале
-kubectl -n hl logs -f job/locust-500 | tail -16  # итог: req/s, ошибки, перцентили
+kubectl -n hl wait --for=condition=complete job/locust-500 --timeout=7m
+kubectl -n hl logs job/locust-500 | head -21      # итог: req/s, ошибки, перцентили
 
-# 1000 RPS × 3 минуты: HPA доходит до 5 реплик
-sed -e 's/LOCUST_NAME/locust-1000/' -e 's/LOCUST_USERS/210/' -e 's/LOCUST_TIME/3m/' -e 's/LOCUST_TAGS/ingest", "analyze/' \
+# 1000 RPS × 5 минут: HPA доходит до 5 реплик
+sed -e 's/LOCUST_NAME/locust-1000/' -e 's/LOCUST_USERS/210/' -e 's/LOCUST_TIME/5m/' -e 's/LOCUST_TAGS/ingest", "analyze/' \
   loadtest/locust-job.yaml.tmpl | kubectl apply -f -
 kubectl -n hl describe hpa hl-analytics | tail -8   # события New size
 kubectl -n hl logs -l app=hl-analytics --tail=200 | grep 'anomaly detected' | tail -3
 ```
 
 `requests.cpu` в Deployment (34m) подобран замером так, чтобы 500 RPS давали рост ровно до 4 реплик.
+
+### Результаты
+
+Minikube на MacBook с Apple M4 Pro, 4 CPU и 6 ГБ под кластер, по 5 минут на тест.
+
+| Тест | Запросов | RPS | Ошибок | p50 | p95 | p99 | Реплики |
+|---|---|---|---|---|---|---|---|
+| 500 RPS | 149 750 | 499,5 | 0 | 7 мс | 14 мс | 18 мс | от 2 до 4 |
+| 1000 RPS | 313 300 | 1044,9 | 0 | 9 мс | 20 мс | 24 мс | от 4 до 5 |
+
+Кэш `/analyze`, среднее время обработки внутри сервиса на двух репликах, два прогона:
+
+| Режим | Прогон 1 | Прогон 2 |
+|---|---|---|
+| без кэша | 0,256 мс | 0,278 мс |
+| только Redis (`CACHE_LOCAL=false`) | 1,077 мс | 0,672 мс |
+| L1 и Redis, режим по умолчанию | 0,147 мс (-43 %) | 0,126 мс (-55 %) |
+
+Ускоряет L1: он отвечает из памяти пода. Кэш в одном Redis не помогает, потому что без кэша сервис тоже делает один
+запрос в Redis.
 
 ## Проверка
 
